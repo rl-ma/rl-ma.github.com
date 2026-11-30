@@ -187,15 +187,22 @@ export function useAnchoredTouchScroll({
         Math.abs(state.velocityY) >= FLICK_VELOCITY_PX_PER_MS &&
         Math.sign(state.velocityY) === Math.sign(totalDy);
 
+      const isLoopForward = state.anchorIndex === CHAPTERS.length - 1 && direction === 1;
+      const isLoopBackward = state.anchorIndex === 0 && direction === -1;
+
       let targetIndex = state.anchorIndex;
-      if (Math.abs(moved) >= stepSize * 0.45) {
-        targetIndex = state.anchorIndex + (moved > 0 ? 1 : -1);
+      if ((isLoopForward || isLoopBackward) && (absDy >= COMMIT_DISTANCE_PX || sameDirFlick)) {
+        // Wrap around seamlessly between 04 (Nocturne) and 01 (Dawn)
+        targetIndex = isLoopForward ? 0 : CHAPTERS.length - 1;
+      } else if (Math.abs(moved) >= stepSize * 0.45) {
+        targetIndex = Math.max(
+          minIndex,
+          Math.min(maxIndex, state.anchorIndex + (moved > 0 ? 1 : -1)),
+        );
       } else if (absDy >= COMMIT_DISTANCE_PX || sameDirFlick) {
-        targetIndex = state.anchorIndex + direction;
+        targetIndex = Math.max(minIndex, Math.min(maxIndex, state.anchorIndex + direction));
       }
 
-      // Final strict ±1 clamp
-      targetIndex = Math.max(minIndex, Math.min(maxIndex, targetIndex));
       onSnapToProgress(CHAPTERS[targetIndex].stop);
     };
 

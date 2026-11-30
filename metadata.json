@@ -1,0 +1,6 @@
+{
+  "name": "Dither Horizon — Interactive Fractal Dither Portfolio",
+  "description": "A responsive WebGL portfolio featuring real-time surface-stable fractal dithering, a time-of-day visual slider on desktop, and tactile swipe exploration on mobile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

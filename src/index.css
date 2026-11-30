@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Transparent range overlay so the desktop progress bar remains draggable with zero extra visual elements */
+input[type="range"].dither-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].dither-slider:focus {
+  outline: none;
+}
+
+input[type="range"].dither-slider::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+input[type="range"].dither-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 20px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+input[type="range"].dither-slider::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+
+input[type="range"].dither-slider::-moz-range-thumb {
+  width: 16px;
+  height: 20px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* Subtle vertical scroll cue motion on mobile */
+@keyframes scroll-glide {
+  0% {
+    transform: translateY(-4px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-4px);
+    opacity: 0.45;
+  }
+}
+
+.animate-scroll-glide {
+  animation: scroll-glide 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes expand-nudge {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-expand-nudge {
+  animation: expand-nudge 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes chapter-fade-in {
+  0% {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-chapter-in {
+  animation: chapter-fade-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scroll-glide,
+  .animate-expand-nudge,
+  .animate-chapter-in {
+    animation: none;
+  }
+}

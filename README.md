@@ -1,10 +1,22 @@
 # Ruilei Ma — Personal Portfolio & Blog
 
-An interactive personal portfolio and Markdown journal featuring real-time WebGL2 **surface-stable fractal dithering** over a 3D coastal architecture scene that transitions smoothly across four evenly anchored times of day (`05:30 Dawn` → `11:15 Daylight` → `17:00 Dusk` → `22:45 Nocturne`), plus a dedicated **Blog** section whose backdrop stays locked at **05:30 Dawn**.
+An interactive personal portfolio and Markdown journal featuring real-time WebGL2 **surface-stable fractal dithering** over a 3D coastal architecture scene that transitions smoothly across four evenly anchored times of day (`05:30 Dawn` → `11:15 Daylight` → `17:00 Dusk` → `22:45 Nocturne`), plus a dedicated **Blog** section locked at **05:30 Dawn**.
 
 - **Repository:** https://github.com/rl-ma/rl-ma.github.com
 - **Live Site (GitHub Pages):** https://rl-ma.github.io
-- **Blog Direct Link:** https://rl-ma.github.io/#blog
+- **Direct Section Links:** `#summary` · `#experience` · `#showcase` · `#contact` · `#blog`
+
+---
+
+## Key Features
+
+- **Real-Time WebGL2 Coastal Sanctuary:** Surface-stable fractal halftone dithering, animated water reflections, randomized open-water ripples, and responsive camera framing across desktop, tablet, and mobile.
+- **Anchored Time & Section Navigation:**
+  - **Desktop:** Scroll wheel, arrow keys, Auto Play, or click/drag the minimalist progress bar (with hover timestamp preview) to glide smoothly between `05:30` (**Summary**), `11:15` (**Experience**), `17:00` (**Showcase**), and `22:45` (**Contact**).
+  - **Mobile & Tablet:** Vertical anchored scroll page turns with deadzone misclick protection, plus an expandable reading panel on both mobile and desktop/tablet.
+- **Interactive Monograph Modals:** Click any **Experience** or **Showcase** (skills & previous projects) card to inspect full highlights, disciplines, metrics, and optional project links.
+- **Markdown Blog:** Zero-config `.md` publishing with sticky article navigation, reading-progress hairline, one-click **Copy link**, and **Copy** buttons on code blocks.
+- **URL Hash & History Support:** Browser Back/Forward and shareable direct links work across `#summary`, `#experience`, `#showcase`, `#contact`, `#blog`, and `#blog/<slug>`.
 
 ---
 
@@ -14,14 +26,15 @@ Each layer is self-contained and interchangeable so you can update content, pale
 
 | Module | Purpose |
 | --- | --- |
-| **`src/content/profile.ts`** | All portfolio info (bio, education, core stack, experience, showcase of skills & projects, contact, chapters) |
+| **`src/content/profile.ts`** | All portfolio data (summary, education, auto-sorted experience, showcase items, contact, chapters) |
 | **`src/content/blog/*.md`** | Standalone Markdown blog posts (auto-discovered at build time) |
 | **`src/content/blogLoader.ts`** | Frontmatter parser, read-time estimator, and newest-first post loader |
-| **`src/theme/timePalette.ts`** | Time-of-day color stops (`Dawn`, `Daylight`, `Dusk`, `Nocturne`) & interpolation |
-| **`src/scene/sceneBuilder.ts`** | Interchangeable 3D coastal sanctuary, oculus, sea stacks, water, and sky meshes |
+| **`src/theme/timePalette.ts`** | Time-of-day color stops (`Dawn`, `Daylight`, `Dusk`, `Nocturne`), surface opacity, & interpolation |
+| **`src/scene/sceneBuilder.ts`** | Procedural 3D coastal sanctuary, oculus, sea stacks, water, and sky meshes |
 | **`src/scene/rippleScheduler.ts`** | Randomized open-water ripple location & interval scheduler |
 | **`src/scene/ditherShader.ts`** | Surface-stable fractal halftone, water ripple, and sky GLSL shaders |
-| **`src/hooks/`** | Reusable `useAutoPlay` state machine and `usePortfolioRouter` (hash/subdomain routing) |
+| **`src/hooks/`** | `useAutoPlay`, `usePortfolioRouter` (hash & `blog.*` subdomain routing), and `useAnchoredTouchScroll` |
+| **`src/utils/url.ts`** | Link validation helper for safe Markdown and profile URLs |
 
 ---
 
@@ -76,12 +89,12 @@ SELECT * FROM my_table LIMIT 10;
 
 ## How to Update Your Portfolio Info Directly on GitHub
 
-### 1. Personal Summary, Education, Experience, Showcase & Contact
+### 1. Summary, Education, Experience, Showcase & Contact
 Open **`src/content/profile.ts`** and edit `PORTFOLIO_PROFILE`:
 
 - **Summary & Education:** `name`, `role`, `location`, `educationBadge`, `summaryHeadline`, `summaryBody`, `coreStack`, `education` (`institution`, `program`, `years`)
-- **Experience:** Add or edit entries inside `RAW_EXPERIENCES` in any order—they are **automatically sorted reverse-chronologically** (most recent leftmost/first) based on `period` (or optional `startDate`/`endDate` ISO overrides)
-- **Showcase (Skills & Previous Projects):** Update `showcaseItems` (`title`, `category`, `detail`, and optional `link` / `linkLabel` for project URLs)
+- **Experience:** Add or edit entries inside `RAW_EXPERIENCES` in any order—they are **automatically sorted reverse-chronologically** (most recent leftmost/first) from `period` (or optional `startDate`/`endDate` ISO overrides)
+- **Showcase (Skills & Previous Projects):** Update `showcaseItems` (`id`, `title`, `category`, `period`, `detail`, `disciplines`, `highlights`, `metrics`, and optional `link` / `linkLabel` for live demos or GitHub repos)
 - **Contact & Meta:** `email`, `phoneDisplay`, `phoneHref`, `linkedinUrl`, `linkedinHandle`, `languages`, `interests`
 
 All desktop, tablet, and mobile views update automatically from `src/content/profile.ts`.
@@ -90,8 +103,9 @@ All desktop, tablet, and mobile views update automatically from `src/content/pro
 1. Upload your new PDF into **`public/`** (e.g., `public/Ruilei-Ma-CV.pdf`, or replace `public/assets/aistudio/MMA-Ruilei-Ma_01da6d9f.pdf`).
 2. Update `cvPdfUrl` in **`src/content/profile.ts`** to match the path under `public/`.
 
-### 3. Colors & Time-of-Day Themes
-Open **`src/theme/timePalette.ts`** to adjust any time stop's paper, ink, accent, sky, or water colors.
+### 3. Colors, Opacity & Time-of-Day Themes
+- Open **`src/theme/timePalette.ts`** to adjust any time stop's paper, ink, accent, sky, water colors, or portfolio panel opacity (`uiSurface`).
+- Open **`src/components/BlogView.tsx`** to adjust the Blog reading panel opacity.
 
 ### 4. Browser Tab Title & Social Preview
 Open **`index.html`** and update `<title>`, `<meta name="description">`, `og:title`, and `og:description`.
@@ -112,13 +126,18 @@ GitHub Pages **does not support nested sub-subdomains under `*.github.io`** (suc
 
 ---
 
-## GitHub Pages Deployment
+## GitHub Pages Deployment & Public Repo Notes
 
 The included workflow at **`.github/workflows/deploy.yml`** builds the Vite app (`npm run build` → `dist/`) and publishes to GitHub Pages on every push to `main` (or `master`).
 
 1. Push this project to `https://github.com/rl-ma/rl-ma.github.com`.
 2. Open **Settings → Pages** and set **Source** to **GitHub Actions**.
 3. Push any commit to publish automatically.
+
+**Static Site & Privacy Notes:**
+- This is a 100% static client-side site with **no backend secrets or API keys required** to build or run.
+- `.gitignore` excludes local `.env*` files, build outputs (`dist/`), and internal `.aistudio/` artifacts.
+- Everything inside `public/` and `src/content/profile.ts` is published publicly—review your contact details and PDF assets whenever updating them.
 
 ---
 

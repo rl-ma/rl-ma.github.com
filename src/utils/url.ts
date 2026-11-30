@@ -3,7 +3,7 @@
  */
 export function sanitizeHref(raw: string): string {
   const trimmed = raw.trim();
-  if (trimmed.startsWith('/') || trimmed.startsWith('#')) {
+  if ((trimmed.startsWith('/') && !trimmed.startsWith('//')) || trimmed.startsWith('#')) {
     return trimmed;
   }
   try {

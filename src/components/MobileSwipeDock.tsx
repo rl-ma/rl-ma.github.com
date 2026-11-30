@@ -70,7 +70,7 @@ export function MobileSwipeDock({
       {/* Visual Vertical Scroll Cue (shown before user's first vertical scroll/interaction) */}
       <div
         className={`flex justify-center transition-all duration-300 ${
-          hasSwiped || expanded
+          hasSwiped || expanded || isHolding || isRewinding
             ? 'opacity-0 translate-y-2 pointer-events-none h-0 overflow-hidden'
             : 'opacity-100 translate-y-0'
         }`}
@@ -90,19 +90,56 @@ export function MobileSwipeDock({
         </div>
       </div>
 
-      {/* Mobile Chapter Sheet (Compact or Expanded) */}
-      <div
-        className={`pointer-events-auto flex flex-col overflow-hidden rounded-xl border p-3.5 gap-2.5 transition-[height,max-height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          expanded
-            ? 'h-[calc(100dvh-5.5rem)] touch-pan-y'
-            : 'max-h-[calc(100dvh-5rem)] touch-none'
-        }`}
-        style={{
-          backgroundColor: palette.uiSurface,
-          borderColor: palette.uiBorder,
-          color: palette.uiText,
-        }}
-      >
+      {/* Relative wrapper so the countdown bar floats cleanly above the sheet with zero layout shift */}
+      <div className="relative w-full pointer-events-auto">
+        {(isHolding || isRewinding) && (
+          <div className="pointer-events-none absolute bottom-full inset-x-0 mb-2 flex justify-center">
+            <div
+              className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-lg border text-[11px] font-mono tabular-nums"
+              style={{
+                backgroundColor: palette.uiSurface,
+                borderColor: palette.uiBorder,
+                color: palette.uiAccent,
+              }}
+            >
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <RotateCcw className={`w-3 h-3 shrink-0 ${isRewinding ? 'animate-spin' : ''}`} />
+                {isHolding
+                  ? `Returning to Dawn in ${autoPlayState.holdSecondsLeft}s`
+                  : 'Returning to start'}
+              </span>
+              {isHolding && (
+                <span
+                  aria-hidden="true"
+                  className="w-16 h-[3px] rounded-full overflow-hidden shrink-0"
+                  style={{ backgroundColor: palette.uiBorder }}
+                >
+                  <span
+                    className="block h-full rounded-full"
+                    style={{
+                      width: `${Math.max(0, (1 - autoPlayState.holdProgress) * 100)}%`,
+                      backgroundColor: palette.uiAccent,
+                    }}
+                  />
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Chapter Sheet (Compact or Expanded) */}
+        <div
+          className={`flex flex-col overflow-hidden rounded-xl border p-3.5 gap-2.5 transition-[height,max-height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            expanded
+              ? 'h-[calc(100dvh-6.25rem)] touch-pan-y'
+              : 'max-h-[calc(100dvh-5rem)] touch-none'
+          }`}
+          style={{
+            backgroundColor: palette.uiSurface,
+            borderColor: palette.uiBorder,
+            color: palette.uiText,
+          }}
+        >
         {/* Top chapter readout + icon-only Expand Panel, Auto Play, and wrap-around arrows */}
         <div className="flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0 leading-tight">
@@ -172,36 +209,6 @@ export function MobileSwipeDock({
           />
         </div>
 
-        {/* Dedicated 5-second end hold countdown bar & smooth return cue */}
-        {(isHolding || isRewinding) && (
-          <div
-            className="flex items-center justify-between gap-3 text-[11px] font-mono tabular-nums shrink-0"
-            style={{ color: palette.uiAccent }}
-          >
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <RotateCcw className={`w-3 h-3 shrink-0 ${isRewinding ? 'animate-spin' : ''}`} />
-              {isHolding
-                ? `Returning to Dawn in ${autoPlayState.holdSecondsLeft}s`
-                : 'Returning to start'}
-            </span>
-            {isHolding && (
-              <span
-                aria-hidden="true"
-                className="flex-1 max-w-[96px] h-[3px] rounded-full overflow-hidden"
-                style={{ backgroundColor: palette.uiBorder }}
-              >
-                <span
-                  className="block h-full rounded-full"
-                  style={{
-                    width: `${Math.max(0, (1 - autoPlayState.holdProgress) * 100)}%`,
-                    backgroundColor: palette.uiAccent,
-                  }}
-                />
-              </span>
-            )}
-          </div>
-        )}
-
         {/* Synchronized Chapter Editorial Content */}
         <div
           ref={contentScrollRef}
@@ -258,6 +265,7 @@ export function MobileSwipeDock({
           >
             Blog
           </button>
+        </div>
         </div>
       </div>
     </section>

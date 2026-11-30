@@ -53,12 +53,14 @@ export default function App() {
 
   // Smooth anchor-snap animation handle so progress bar, clock, and 3D scene glide in lockstep
   const snapAnimRef = useRef<number>(0);
+  const isSnappingRef = useRef<boolean>(false);
 
   const cancelSnapAnimation = useCallback(() => {
     if (snapAnimRef.current) {
       cancelAnimationFrame(snapAnimRef.current);
       snapAnimRef.current = 0;
     }
+    isSnappingRef.current = false;
   }, []);
 
   const [progress, setProgress] = useState<number>(() => {
@@ -82,7 +84,8 @@ export default function App() {
         return;
       }
 
-      const durationMs = Math.max(220, Math.min(440, Math.abs(target - start) * 900));
+      isSnappingRef.current = true;
+      const durationMs = Math.max(200, Math.min(340, Math.abs(target - start) * 820));
       const startedAt = performance.now();
 
       const step = (now: number) => {
@@ -94,6 +97,7 @@ export default function App() {
           snapAnimRef.current = requestAnimationFrame(step);
         } else {
           snapAnimRef.current = 0;
+          isSnappingRef.current = false;
           setProgress(target);
         }
       };
@@ -236,6 +240,7 @@ export default function App() {
   useAnchoredTouchScroll({
     enabled: isTouchViewport && !modalOpen && !isBlog,
     progressRef,
+    isSnappingRef,
     onInteractionStart: handleTouchInteractionStart,
     onLiveProgress: setProgress,
     onSnapToProgress: handleTouchSnapToProgress,

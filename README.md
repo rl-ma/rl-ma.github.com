@@ -67,7 +67,7 @@ Write your opening paragraph here.
 > Callouts and blockquotes render with clean editorial framing.
 
 ```sql
-SELECT * FROM my_table LIMIT 5;
+SELECT * FROM my_table LIMIT 10;
 ```
 ```
 

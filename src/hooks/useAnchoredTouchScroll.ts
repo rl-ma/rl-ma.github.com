@@ -42,6 +42,7 @@ function isFormControlOrScrollableTarget(target: EventTarget | null): boolean {
 interface UseAnchoredTouchScrollOptions {
   enabled: boolean;
   progressRef: MutableRefObject<number>;
+  isSnappingRef: MutableRefObject<boolean>;
   onInteractionStart: () => void;
   onLiveProgress: (next: number) => void;
   onSnapToProgress: (target: number) => void;
@@ -51,13 +52,15 @@ interface UseAnchoredTouchScrollOptions {
  * Anchored vertical scroll page-turn handler for mobile and tablet touchscreens.
  *
  * - Enforces a 20px deadzone so taps on cards/buttons never nudge the page.
- * - Allows vertical drags initiated anywhere inside the sheet (including over Experience cards)
- *   to scrub and commit cleanly to the next/previous anchor (05:30, 11:15, 17:00, 22:45).
+ * - Strictly restricts each scroll gesture to ±1 chapter around the current settled chapter
+ *   (e.g., 01 ↔ 02; 02 ↔ 01/03; 03 ↔ 02/04; 04 ↔ 03) and waits for the snap to settle before
+ *   allowing the next step.
  * - Suppresses any synthetic click event immediately after a locked vertical drag.
  */
 export function useAnchoredTouchScroll({
   enabled,
   progressRef,
+  isSnappingRef,
   onInteractionStart,
   onLiveProgress,
   onSnapToProgress,
@@ -68,6 +71,8 @@ export function useAnchoredTouchScroll({
     startX: 0,
     startY: 0,
     anchorIndex: 0,
+    startProgress: 0,
+    lastProgress: 0,
     lastY: 0,
     lastTime: 0,
     velocityY: 0,
@@ -79,16 +84,22 @@ export function useAnchoredTouchScroll({
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
+      if (isSnappingRef.current) return;
       if (isFormControlOrScrollableTarget(e.target)) return;
 
       const touch = e.touches[0];
+      const currentProgress = progressRef.current;
+      const anchorIndex = getActiveChapterIndex(currentProgress);
+
       dragRef.current = {
         ...dragRef.current,
         active: true,
         locked: false,
         startX: touch.clientX,
         startY: touch.clientY,
-        anchorIndex: getActiveChapterIndex(progressRef.current),
+        anchorIndex,
+        startProgress: currentProgress,
+        lastProgress: currentProgress,
         lastY: touch.clientY,
         lastTime: performance.now(),
         velocityY: 0,
@@ -130,21 +141,22 @@ export function useAnchoredTouchScroll({
       // Subtract deadzone so live movement starts smoothly from 0 without a jump
       const effectiveDy = dy - Math.sign(dy) * MIN_SCROLL_DEADZONE_PX;
       const dragSpan = Math.max(150, window.innerHeight * 0.24);
-      // Finger moves up (dy < 0) -> scroll forward toward next anchor; clamp to ±1 page per gesture
-      const stepFraction = Math.max(-1, Math.min(1, -effectiveDy / dragSpan));
-
-      const anchorStop = CHAPTERS[state.anchorIndex].stop;
       const stepSize = 1 / (CHAPTERS.length - 1);
 
-      // Gentle edge resistance if already at 05:30 (top) or 22:45 (bottom)
-      let targetProgress = anchorStop + stepFraction * stepSize;
-      if (state.anchorIndex === 0 && stepFraction < 0) {
-        targetProgress = 0;
-      } else if (state.anchorIndex === CHAPTERS.length - 1 && stepFraction > 0) {
-        targetProgress = 1;
-      }
+      // Strictly clamp scrolling to ±1 chapter around the gesture's starting anchor
+      const minIndex = Math.max(0, state.anchorIndex - 1);
+      const maxIndex = Math.min(CHAPTERS.length - 1, state.anchorIndex + 1);
+      const minStop = CHAPTERS[minIndex].stop;
+      const maxStop = CHAPTERS[maxIndex].stop;
 
-      onLiveProgress(clamp01(targetProgress));
+      // Finger moves up (dy < 0) -> scroll forward toward next anchor
+      const deltaProgress = (-effectiveDy / dragSpan) * stepSize;
+      const targetProgress = clamp01(
+        Math.max(minStop, Math.min(maxStop, state.startProgress + deltaProgress)),
+      );
+
+      state.lastProgress = targetProgress;
+      onLiveProgress(targetProgress);
     };
 
     const finishGesture = () => {
@@ -159,8 +171,15 @@ export function useAnchoredTouchScroll({
       // Prevent a synthetic click firing on a card/button right after a vertical scroll drag
       state.suppressClickUntil = performance.now() + 350;
 
+      const minIndex = Math.max(0, state.anchorIndex - 1);
+      const maxIndex = Math.min(CHAPTERS.length - 1, state.anchorIndex + 1);
+      const anchorStop = CHAPTERS[state.anchorIndex].stop;
+      const stepSize = 1 / (CHAPTERS.length - 1);
+
       const totalDy = state.lastY - state.startY;
       const absDy = Math.abs(totalDy);
+      const moved = state.lastProgress - anchorStop;
+
       // Scroll up gesture (finger upward, totalDy < 0) moves to next chapter (+1)
       const direction: -1 | 1 = totalDy < 0 ? 1 : -1;
       const sameDirFlick =
@@ -168,12 +187,15 @@ export function useAnchoredTouchScroll({
         Math.abs(state.velocityY) >= FLICK_VELOCITY_PX_PER_MS &&
         Math.sign(state.velocityY) === Math.sign(totalDy);
 
-      const shouldCommit = absDy >= COMMIT_DISTANCE_PX || sameDirFlick;
+      let targetIndex = state.anchorIndex;
+      if (Math.abs(moved) >= stepSize * 0.45) {
+        targetIndex = state.anchorIndex + (moved > 0 ? 1 : -1);
+      } else if (absDy >= COMMIT_DISTANCE_PX || sameDirFlick) {
+        targetIndex = state.anchorIndex + direction;
+      }
 
-      const targetIndex = shouldCommit
-        ? Math.max(0, Math.min(CHAPTERS.length - 1, state.anchorIndex + direction))
-        : state.anchorIndex;
-
+      // Final strict ±1 clamp
+      targetIndex = Math.max(minIndex, Math.min(maxIndex, targetIndex));
       onSnapToProgress(CHAPTERS[targetIndex].stop);
     };
 
@@ -196,5 +218,5 @@ export function useAnchoredTouchScroll({
       window.removeEventListener('touchcancel', finishGesture);
       window.removeEventListener('click', onClickCapture, true);
     };
-  }, [enabled, progressRef, onInteractionStart, onLiveProgress, onSnapToProgress]);
+  }, [enabled, progressRef, isSnappingRef, onInteractionStart, onLiveProgress, onSnapToProgress]);
 }
